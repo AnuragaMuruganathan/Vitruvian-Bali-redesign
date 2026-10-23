@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vitruvian Bali UI/UX Audit</title>
+<meta name="description" content="Full UI/UX audit of vitruvianbali.com (Next.js rebuild): alignment, spacing, congestion, images, accessibility and Vercel deployment size.">
+<style>
+  :root {
+    --bg: #f9f5f2;
+    --surface: #ffffff;
+    --surface-2: #efe7df;
+    --text: #1a2c33;
+    --muted: #4d5f66;
+    --line: #e2d9d0;
+    --accent: #c8461a;
+    --fixed: #1f7a5c;
+    --fixed-bg: #dff3ec;
+    --open: #9a5b00;
+    --open-bg: #fbecd2;
+    --partial: #2b5c8a;
+    --partial-bg: #e1ecf7;
+    --high: #b4301a;
+    --med: #9a5b00;
+    --low: #4d5f66;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #142228; --surface: #1a2c33; --surface-2: #233a42; --text: #f3ede8; --muted: #a9b8bd;
+      --line: #2f4a53; --accent: #f08155; --fixed: #7fd8b8; --fixed-bg: #173d33; --open: #f2c27a;
+      --open-bg: #3d2e14; --partial: #9cc4ec; --partial-bg: #1c3349; --high: #ff9a85; --med: #f2c27a; --low: #a9b8bd;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #142228; --surface: #1a2c33; --surface-2: #233a42; --text: #f3ede8; --muted: #a9b8bd;
+    --line: #2f4a53; --accent: #f08155; --fixed: #7fd8b8; --fixed-bg: #173d33; --open: #f2c27a;
+    --open-bg: #3d2e14; --partial: #9cc4ec; --partial-bg: #1c3349; --high: #ff9a85; --med: #f2c27a; --low: #a9b8bd;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 68rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+  header h1 { font: 500 clamp(2rem, 5vw, 3rem)/1.05 "EB Garamond", Garamond, Georgia, serif; letter-spacing: .02em; margin: 0 0 .5rem; text-transform: uppercase; }
+  header p { margin: 0; color: var(--muted); max-width: 46rem; }
+  .meta { margin-top: .75rem; font-size: .875rem; color: var(--muted); }
+  h2 { font: 600 1.25rem/1.2 ui-sans-serif, system-ui, sans-serif; margin: 2.5rem 0 .75rem; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 4px; margin-top: 1.75rem; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; }
+  .stat b { display: block; font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: .875rem; color: var(--muted); }
+  .rules { display: grid; gap: 4px; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+  .rule { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .875rem 1rem; font-size: .9375rem; }
+  .rule strong { display: block; margin-bottom: .125rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 1rem 0 .75rem; }
+  .bar button {
+    font: inherit; font-size: .875rem; padding: .5rem .875rem; min-height: 44px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--surface); color: var(--text);
+  }
+  .bar button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .bar button:focus-visible, .theme:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .count { margin-left: auto; font-size: .875rem; color: var(--muted); }
+  section.cat { margin-top: 1.75rem; }
+  section.cat > h3 { font-size: 1rem; margin: 0 0 .5rem; display: flex; gap: .5rem; align-items: baseline; }
+  section.cat > h3 small { color: var(--muted); font-weight: 400; }
+  ol.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .f { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .875rem 1rem; }
+  .f-top { display: flex; flex-wrap: wrap; gap: .375rem .5rem; align-items: center; }
+  .f-title { font-weight: 600; flex: 1 1 18rem; }
+  .chip { font-size: .75rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: .125rem .5rem; border-radius: 999px; white-space: nowrap; }
+  .s-fixed { background: var(--fixed-bg); color: var(--fixed); }
+  .s-open { background: var(--open-bg); color: var(--open); }
+  .s-partial { background: var(--partial-bg); color: var(--partial); }
+  .sev { border: 1px solid currentColor; }
+  .sev-high { color: var(--high); } .sev-med { color: var(--med); } .sev-low { color: var(--low); }
+  .f p { margin: .375rem 0 0; color: var(--muted); font-size: .9375rem; }
+  .f p b { color: var(--text); font-weight: 600; }
+  code { font: .8125rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--surface-2); padding: .0625rem .3125rem; border-radius: 4px; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: .9375rem; }
+  th, td { text-align: left; padding: .625rem .875rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: .8125rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--surface-2); }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  .table-scroll { overflow-x: auto; }
+  .theme { position: fixed; top: .75rem; right: .75rem; min-height: 44px; min-width: 44px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; font-size: .8125rem; padding: 0 .875rem; }
+  ul.plain { margin: .25rem 0 0; padding-left: 1.125rem; color: var(--muted); }
+  ul.plain li { margin: .25rem 0; }
+  footer { margin-top: 3rem; font-size: .875rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1rem; }
+  @media (max-width: 40rem) { .count { margin-left: 0; width: 100%; } }
+  @media print { .theme, .bar { display: none; } .f { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<button class="theme" type="button" id="theme" aria-label="Toggle dark mode">Theme</button>
+<div class="wrap">
+  <header>
+    <h1>Vitruvian Bali UI/UX Audit</h1>
+    <p>Full audit of the Next.js rebuild: alignment, spacing, congestion, images, accessibility and deployment size. The checks follow Vercel’s Web Interface Guidelines, and each page was rendered at 1440×900 and 390×844 before and after the fixes.</p>
+    <p class="meta">23 Oct 2026 · Pages: Home, Schedule, Private &amp; Duet, STOTT Training, Events, Privacy Policy, 404</p>
+  </header>
+
+  <div class="stats" id="stats" aria-label="Summary"></div>
+
+  <h2>Rules applied in this pass</h2>
+  <div class="rules">
+    <div class="rule"><strong>Gaps between tiles, cards and images: 4px</strong>Every gutter between bento tiles, cards, photos and grid items is now <code>gap-1</code> (4px, under the 5px limit). Inner card padding and section spacing are unchanged so text never touches an edge.</div>
+    <div class="rule"><strong>No play/pause button</strong>The training slideshow and the new hero photo crossfade have no play or pause control.</div>
+    <div class="rule"><strong>No numbers on slideshows</strong>The training slideshow shows dots only. The hero crossfade has no indicator at all, and the marquee has no numbers.</div>
+  </div>
+
+  <h2>Findings</h2>
+  <div class="bar" role="group" aria-label="Filter by status">
+    <button type="button" data-filter="all" aria-pressed="true">All</button>
+    <button type="button" data-filter="fixed" aria-pressed="false">Fixed</button>
+    <button type="button" data-filter="partial" aria-pressed="false">Partly fixed</button>
+    <button type="button" data-filter="open" aria-pressed="false">Open</button>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+  <div id="findings"></div>
+
+  <h2>Vercel deployment size</h2>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Item</th><th>Before</th><th>After</th><th>What changed</th></tr></thead>
+    <tbody>
+      <tr><td><code>public/</code> total</td><td class="num">6.0 MB</td><td class="num">2.5 MB</td><td>Everything below combined (−58%).</td></tr>
+      <tr><td>Hero video</td><td class="num">2.2 MB · 3840×2160</td><td class="num">0 (removed)</td><td>Replaced by three studio photos the site already ships. A 1080p re-encode (1.1 MB) is kept in <code>.assets-raw/web/</code>, outside the deploy.</td></tr>
+      <tr><td>Unused photos</td><td class="num">≈420 KB</td><td class="num">0</td><td>The stock-looking <code>private.jpg</code> and two repeated event posters, moved to <code>.assets-raw/web/</code>.</td></tr>
+      <tr><td>13 studio photos + 1 event poster</td><td class="num">≈2.9 MB · 2400px q82</td><td class="num">≈2.2 MB · 1920px q78</td><td>1920px covers every layout at 2×. <code>next/image</code> serves smaller sizes.</td></tr>
+      <tr><td>Partnership logo</td><td class="num">35 KB · 975px</td><td class="num">16 KB · 704px</td><td>Sized for its largest display (352px at 2×), palette-compressed, unreadable micro-text cropped off.</td></tr>
+      <tr><td>Unused files</td><td class="num">≈250 KB</td><td class="num">0</td><td>Removed <code>logo-full.png</code>, <code>partnership.png</code>, <code>wordmark.png</code>, <code>favicon-src.png</code> and the 5 Next.js starter SVGs. <code>scripts/fetch-assets.mjs</code> no longer writes intermediates into <code>public/</code>.</td></tr>
+      <tr><td>Social share image</td><td class="num">2400×1600</td><td class="num">1200×630 · 97 KB</td><td>Correct Open Graph ratio, so previews are no longer cropped.</td></tr>
+      <tr><td>Optimised-image cache</td><td>AVIF + WebP, 2 qualities, 16 widths</td><td>WebP only, q75, 8 widths</td><td>Next.js stores each format separately, so one format halves cached variants. TTL is 31 days. When you replace a photo, give it a new filename.</td></tr>
+      <tr><td>JavaScript dependencies</td><td>GSAP + @gsap/react + Motion</td><td>Motion only</td><td>Parallax and hero scroll effects rewritten with Motion, which the site already used everywhere else.</td></tr>
+      <tr><td><code>.assets-raw/</code> (16 MB originals)</td><td colspan="2">Git-ignored, never deployed</td><td>No change needed. Keep it as your local source for re-generating media.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Verification</h2>
+  <ul class="plain">
+    <li><code>tsc --noEmit</code>, <code>eslint</code> and <code>next build</code> pass. All 7 routes prerender as static.</li>
+    <li>No horizontal scroll at 390px on any page. No hydration warnings after the Motion rewrite.</li>
+    <li>Reduced-motion users get a static hero (no crossfade or parallax) and no delayed fade-ins.</li>
+  </ul>
+
+  <footer>Guideline source: vercel-labs/web-interface-guidelines. Contrast ratios are computed from the site tokens (ink <code>#233a42</code> on cream <code>#f9f5f2</code>).</footer>
+</div>
+
+<script>
+const F = [
+  // [category, severity, status, title, detail, where]
+  ["Spacing & alignment","high","fixed","Gaps between tiles and cards were 12–16px","Bento tiles, pricing cards, team photos, footer studio cards, private-session tiers, course and trainer cards, event posters, schedule columns, the booking dialog and the mobile menu all used <code>gap-3</code>/<code>gap-4</code>. All are now <b>4px</b>.","About, Pricing, Team, Footer, private-class, stott-pilates-training, event, ScheduleBoard, Booking, Header"],
+  ["Spacing & alignment","high","fixed","Section headers touched their content on phones and tablets","The Classes and Pricing wrappers used <code>gap-6</code>, which only works on desktop at 700px+ height, where <code>.screen</code> turns them into flex columns. On mobile the Pricing tabs sat about 3px above the cards. The wrappers are now always flex columns.","components/home/Classes.tsx, Pricing.tsx"],
+  ["Spacing & alignment","med","fixed","Class tile text looked indented from the heading","Tiles had the same colour as the section, so their 20–24px padding read as random indentation. Tiles are now visible cards with 4px gaps, so the padding reads as card padding.","components/home/Classes.tsx"],
+  ["Spacing & alignment","med","fixed","Large empty gap between About text and its buttons","<code>justify-between</code> pushed the buttons about 150px away from the paragraph they belong to. The buttons now sit under the text, and the partner logo anchors the bottom.","components/home/About.tsx"],
+  ["Spacing & alignment","med","fixed","Private page Book button floated far from the prices","<code>justify-self-end</code> left a wide dead gap. The button now fills its column on the same row.","app/private-class/page.tsx"],
+  ["Spacing & alignment","med","fixed","Group prices didn’t line up on mobile","“Single class” wrapped to two lines and pushed its price below the neighbouring card’s. Renamed “1 class” to match “5 classes”, “10 classes” and “30 classes”.","data/site.ts"],
+  ["Spacing & alignment","low","fixed","“Pre &amp; Post Natal” tab wrapped inside its pill","The label now stays on one line with tighter mobile tracking.","components/home/Pricing.tsx"],
+  ["Spacing & alignment","low","fixed","Partnership logo offset on the training page","A stray <code>ml-2</code> shifted the logo off the left edge when it wrapped under the button on mobile.","app/stott-pilates-training/page.tsx"],
+  ["Spacing & alignment","low","fixed","Schedule columns had mismatched corner radii","A 28px outer radius around 16px cards at an 8px inset made uneven corners. The outer radius is now 20px at a 4px inset.","components/ScheduleBoard.tsx"],
+  ["Spacing & alignment","med","fixed","Events list was cramped on phones","Three columns (date | title | price) at 390px squeezed titles onto 3–4 lines. On mobile the date now sits above the title.","app/event/page.tsx"],
+  ["Spacing & alignment","med","fixed","“Meet your instructors” heading ran under the photos","At desktop widths the last letters of “INSTRUCTORS” were hidden behind the first team card. The heading and intro now sit above the cards, as in the other sections.","components/home/Team.tsx"],
+
+  ["Congestion & layout","med","fixed","Boxes nested three deep on the Private page","A sand card held a white card, which held sand price chips. The pack prices are now a single divider row inside the white card.","app/private-class/page.tsx"],
+  ["Congestion & layout","med","fixed","Logo badge covered the training slideshow","On mobile it hid about a quarter of the photo. Removed, because the copy already says “Official STOTT PILATES® Academy Partner” and the logo also appears in About.","components/home/Training.tsx"],
+  ["Congestion & layout","med","fixed","Instructor specialties appeared only on hover","Touch users never saw them, and names wrapped under the photos. Each photo is now a card showing level, name and specialty.","components/home/Team.tsx"],
+  ["Congestion & layout","med","fixed","Partnership logo had unreadable micro-text and appeared 3 times","It now appears twice. The 6px “IN PARTNERSHIP” line is cropped out of the image, and About shows “Official academy partner” as real, readable text. The file is renamed <code>partnership-logos.png</code> so the image cache can’t serve the old version.","scripts/fetch-assets.mjs, About.tsx"],
+  ["Congestion & layout","med","fixed","Hero headline is 5 lines over a busy video","Same words, now set as 3 lines on desktop (“The best Pilates / &amp; Rehab studio / in Bali”) at a smaller maximum size, with a wider text column.","components/home/Hero.tsx, app/globals.css"],
+  ["Congestion & layout","low","fixed","Classes list is about 1,500px tall on mobile","Phones now get a 2-column grid with smaller titles and full descriptions, roughly half the height. The price tile spans both columns.","components/home/Classes.tsx"],
+  ["Congestion & layout","low","fixed","Empty band between price and Book on desktop pricing cards","Each pack card now shows per-class price and savings against drop-in, calculated from the existing prices (5 classes: 230K per class, save 100K; 10: 210K, save 400K; 30: 200K, save 1.5M).","components/home/Pricing.tsx"],
+  ["Congestion & layout","low","fixed","Training page headline runs to 4–5 lines","Now “Become a certified instructor”. STOTT PILATES® moved to the start of the subtitle. The page title for search engines is unchanged.","app/stott-pilates-training/page.tsx"],
+
+  ["Images & media","high","fixed","Hero video was 4K (2.2 MB) with full preload","3840×2160 for a darkened 7-second loop. The hero now uses optimised photos instead, so the home page no longer downloads a video at all.","components/home/Hero.tsx"],
+  ["Images & media","med","fixed","Hero poster was a different photo","The poster didn’t match the video’s first frame, so the image jumped when playback started. Resolved by the switch to photos.","components/home/Hero.tsx"],
+  ["Images & media","high","fixed","Hero video is a poor fit for the first impression","Replaced with a slow crossfade of three of your professional studio photos (klook-ready, side-stretch, klook-wide). They show faces, instructors and the studio, with no controls and no numbers. The 1080p video re-encode is kept outside the deploy in <code>.assets-raw/web/hero.mp4</code> if you want it back.","components/home/Hero.tsx"],
+  ["Images & media","med","fixed","Private &amp; Duet hero photo doesn’t match the studio photography","Replaced the stock-looking <code>private.jpg</code> with <code>training-2.jpg</code>, your own photo of an instructor giving one-to-one, hands-on cues. Also used on the Pricing “Private” tab.","app/private-class/page.tsx, Pricing.tsx"],
+  ["Images & media","high","partial","Past-event posters still say “Book now” and show live QR codes","Only the latest poster remains, labelled “Past event · 14 Mar 2026”. <b>Still needed:</b> photos from the events to replace the flyer.","app/event/page.tsx"],
+  ["Images & media","low","fixed","Event posters repeat","Three near-identical flyers are reduced to one. The other two were removed from the deploy.","data/site.ts → events"],
+  ["Images & media","low","fixed","Trainer photo is too small","<code>laurentia.jpg</code> is 150×150, the largest copy on the live site. Both trainer photos now display at 72px, which needs 144px on retina screens, so it stays sharp.","app/stott-pilates-training/page.tsx"],
+  ["Images & media","low","fixed","Team photo backgrounds don’t quite match the section","The photo area now uses the photos’ exact background colour (<code>#84d5ce</code>), so there is no visible box edge.","components/home/Team.tsx"],
+  ["Images & media","med","fixed","Pricing photo link pointed to the wrong place","On the Group tab it read “All private options”. The link now changes per tab: Class schedule, All private options, All duet options, or Pre &amp; post natal details.","components/home/Pricing.tsx"],
+  ["Images & media","low","fixed","Social share image had the wrong ratio","It was 2400×1600, so link previews were cropped. Added <code>og.jpg</code> at 1200×630.","app/layout.tsx"],
+
+  ["Typography & contrast","high","fixed","Small grey text failed WCAG AA","Text at <code>ink/60</code> and <code>ink/65</code> on cream measured about 3.5–3.9:1 against the 4.5:1 minimum. This covered event dates, trainer locations, step labels, instructor lists, price units and empty states. All are now <code>ink/70</code>, about 4.7:1.","event, ScheduleBoard, private-class, stott-pilates-training, Pricing"],
+  ["Typography & contrast","med","fixed","Garamond is used for tiny uppercase labels","Footer links raised from 12.8px to 14px, the logo tagline from 11px to 12px with tighter tracking, and team and event labels to 13px.","components/Logo.tsx, Footer.tsx, Team.tsx"],
+  ["Typography & contrast","low","fixed","Training section heading breaks the heading scale","Now uses the same heading size as every other home-page section.","components/home/Training.tsx"],
+  ["Typography & contrast","low","fixed","Schedule said “Tap” on desktop","Changed to “Choose a class to book it on WhatsApp”.","components/ScheduleBoard.tsx"],
+  ["Typography & contrast","low","fixed","404 copy assumed the page had moved","Changed to “This page doesn’t exist or has moved”.","app/not-found.tsx"],
+
+  ["Accessibility & interaction","med","fixed","Reduced motion still delayed content","CSS animation delays (up to 0.85s) still applied, so text stayed invisible. Delays are now cleared, the parallax and hero stay static, and the video pauses.","app/globals.css, Hero.tsx, ParallaxImage.tsx"],
+  ["Accessibility & interaction","med","fixed","Hover effects on things you can’t click","Course rows shifted and training course cards turned mint on hover, so they looked like links. Removed.","Training.tsx, stott-pilates-training/page.tsx"],
+  ["Accessibility & interaction","high","fixed","No Book button on phones under 640px","The header Book button is hidden below 640px, and the mobile menu had no booking action. Added a full-width “Book a class” button to the menu.","components/Header.tsx"],
+  ["Accessibility & interaction","low","fixed","Slideshow wasn’t announced as a region","Added <code>role=\"region\"</code> and a label. Dots only, with no numbers or play/pause, as you asked.","components/Carousel.tsx"],
+  ["Accessibility & interaction","low","fixed","Mobile day picker was cut off with no hint","Saturday was clipped at the edge. Added a fade on the right edge and overscroll containment.","components/ScheduleBoard.tsx"],
+  ["Accessibility & interaction","low","fixed","Missing Sunday wasn’t explained","The schedule hint now says there are no group classes on Sunday.","components/ScheduleBoard.tsx"],
+  ["Accessibility & interaction","low","fixed","Fade-in sections start invisible","With JavaScript off, a <code>&lt;noscript&gt;</code> style now shows every <code>Reveal</code> block straight away.","components/Reveal.tsx, app/layout.tsx"],
+
+  ["Content & UX","high","fixed","Home-page classes don’t match the schedule","The home page now lists exactly the 10 classes on the timetable (Flow, Burn, Strength, Booty &amp; Abs, All Level, Basic, Control &amp; Mobility, Upper Body Sculpt, Lower Body Sculpt, Stretch Flow). The schedule’s class guide reads the same list. I treated the timetable (from the booking system, Oct 2026) as the source of truth. Intermediate, Classy, Core Building, Full Body Strength, HIITLates and Flexibility &amp; Mobility were removed; tell me if any are still running.","data/site.ts"],
+
+  ["Performance & deployment","med","fixed","Two animation libraries shipped","GSAP and ScrollTrigger were used only for two scroll effects. Both are rewritten in Motion and GSAP is uninstalled.","package.json, Hero.tsx, ParallaxImage.tsx"],
+  ["Performance & deployment","med","fixed","Photos were larger than needed","Photos were 2400px at q82; they are now 1920px at q78 with mozjpeg. Unused brand files and starter SVGs were deleted from <code>public/</code>.","scripts/fetch-assets.mjs, public/media"],
+  ["Performance & deployment","med","fixed","Image cache was storing too many variants","AVIF and WebP, two quality levels and 16 widths. Now WebP only, one quality and 8 widths, with a 31-day cache.","next.config.ts"],
+  ["Performance & deployment","low","fixed","Oversized logo requests","The 36px emblem requested a 256–640px file. The partnership logo was declared at 975px. Both now match their display size.","components/Logo.tsx, About.tsx"],
+  ["Performance & deployment","low","fixed","Top images loaded lazily","The training slideshow’s first slide and the first event poster are now <code>loading=\"eager\"</code>.","Carousel.tsx, app/event/page.tsx"],
+];
+
+const label = { fixed: "Fixed", partial: "Partly fixed", open: "Open" };
+const sev = { high: "High", med: "Medium", low: "Low" };
+const esc = (s) => s.replace(/&(?![a-z#0-9]+;)/gi, "&amp;");
+
+function render(filter) {
+  const host = document.getElementById("findings");
+  const cats = [...new Set(F.map((f) => f[0]))];
+  let shown = 0;
+  host.innerHTML = cats.map((c) => {
+    const rows = F.filter((f) => f[0] === c && (filter === "all" || f[2] === filter));
+    shown += rows.length;
+    if (!rows.length) return "";
+    return `<section class="cat"><h3>${esc(c)} <small>${rows.length}</small></h3><ol class="findings">${rows.map((f) => `
+      <li class="f"><div class="f-top"><span class="f-title">${f[3]}</span>
+      <span class="chip sev sev-${f[1]}">${sev[f[1]]}</span><span class="chip s-${f[2]}">${label[f[2]]}</span></div>
+      <p>${f[4]}</p><p><b>Where:</b> <code>${f[5]}</code></p></li>`).join("")}</ol></section>`;
+  }).join("");
+  document.getElementById("count").textContent = `${shown} of ${F.length} findings`;
+}
+
+const n = (s) => F.filter((f) => f[2] === s).length;
+document.getElementById("stats").innerHTML = [
+  [F.length, "Findings"], [n("fixed"), "Fixed"], [n("partial"), "Partly fixed"], [n("open"), "Open"],
+  [F.filter((f) => f[1] === "high").length, "High severity"], ["−58%", "Media size"],
+].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+
+document.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-filter]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  render(b.dataset.filter);
+}));
+render("all");
+
+const root = document.documentElement;
+document.getElementById("theme").addEventListener("click", () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+});
+</script>
+</body>
+</html>
